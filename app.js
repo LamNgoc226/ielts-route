@@ -89,7 +89,7 @@ function speakTTS(text, rate, onend, onfail) {
 }
 function say(text, rate) {
   stopAll();
-  speakTTS(text, rate, null, () => { if (!playRec(text)) toast('Trình duyệt/thiết bị này chưa có giọng đọc tiếng Anh. Hãy thử Chrome hoặc Edge trên máy tính, hoặc cài giọng tiếng Anh trong cài đặt hệ thống.'); });
+  speakTTS(text, rate, null, () => { if (!playRec(text) && !playWordPack(text)) toast('Trình duyệt/thiết bị này chưa có giọng đọc tiếng Anh. Hãy thử Chrome hoặc Edge trên máy tính, hoặc cài giọng tiếng Anh trong cài đặt hệ thống.'); });
 }
 function toast(msg) {
   let t = $('#toast');
@@ -241,7 +241,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-say]'); if (b) say(b.dataset.say, +(b.dataset.rate || ($('#rate') || $('#arate') || {}).value || 0.9));
 });
 
-function wordsHTML(words, col) {
+function wordsHTML(words, col, opts) {
   const seen = new Set(); words = words.filter(w => { const k = w[0].toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
   const fcId = 'fc';
   inits.push(() => {
@@ -265,7 +265,7 @@ function wordsHTML(words, col) {
     const opts = shuffle([w[0], ...shuffle(words.filter(v => v !== w).map(v => v[0])).slice(0, 2)]);
     return [esc(w[3]).replace(re, '_____'), opts.join('|'), opts.indexOf(w[0]), ''];
   });
-  return `<div class="blk"><h2>Từ vựng (${words.length})</h2><div class="scroll"><table class="words"><thead><tr><th>Từ</th><th>Nghĩa</th><th>Ví dụ</th></tr></thead><tbody>${words.map(w => `<tr><td>${esc(w[0])} <button class="say" data-say="${esc(w[0])}" aria-label="Nghe">▶</button><br><span class="pos">${esc(w[1])}</span></td><td>${esc(w[2])}</td><td>${esc(w[3])} <button class="say" data-say="${esc(w[3])}" aria-label="Nghe câu">▶</button></td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn sm" data-say="${esc(words.map(w => w[0]).join('. '))}" data-rate="0.8">▶ Nghe cả danh sách</button></div></div>
+  return `${opts && opts.noTable ? '' : `<div class="blk"><h2>Từ vựng (${words.length})</h2><div class="scroll"><table class="words"><thead><tr><th>Từ</th><th>Nghĩa</th><th>Ví dụ</th></tr></thead><tbody>${words.map(w => `<tr><td>${esc(w[0])} <button class="say" data-say="${esc(w[0])}" aria-label="Nghe">▶</button><br><span class="pos">${esc(w[1])}</span></td><td>${esc(w[2])}</td><td>${esc(w[3])} <button class="say" data-say="${esc(w[3])}" aria-label="Nghe câu">▶</button></td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn sm" data-say="${esc(words.map(w => w[0]).join('. '))}" data-rate="0.8">▶ Nghe cả danh sách</button></div></div>`}
   ${col ? `<div class="blk"><h2>Collocation — học theo cụm</h2><p class="why">Giám khảo đánh giá cao cụm từ đi đúng cặp (collocation) hơn từ đơn “khó”. Học thuộc cả cụm và dùng nguyên cụm khi nói/viết.</p><div class="colgrid">${col.map(c => `<div><button class="say" data-say="${esc(c[0])}" aria-label="Nghe">▶</button><b>${esc(c[0])}</b><span>${esc(c[1])}</span></div>`).join('')}</div></div>` : ''}
   <div class="blk"><h2>Flashcard</h2><div class="fc" id="${fcId}" tabindex="0" role="button" aria-label="Lật thẻ"><div><div class="w"></div><div class="m"></div></div></div>
   <div class="fcbar"><div class="row"><button class="btn sm" id="fcprev">← Trước</button><button class="btn sm" id="fcnext">Sau →</button></div><span id="fcn"></span><div class="row"><button class="btn sm" id="fcsay">▶ Nghe</button><button class="btn sm" id="fcmix">Trộn thẻ</button></div></div><p class="why">Bấm vào thẻ để lật: mặt trước là từ, mặt sau là nghĩa và câu ví dụ.</p></div>
@@ -707,6 +707,135 @@ function freeHTML(skill, key) {
   <div class="blk"><h2>Cách dùng</h2><ol><li>${trp('Mở đề trên trang chính thức (cần mạng). Làm bài đúng thời gian.', 'Open the test on the official site (internet needed) and take it under timed conditions.')}</li><li>${trp('Tải answer key (và transcript nếu có) từ cùng trang đó.', 'Download the answer key (and transcript if available) from the same page.')}</li><li>${trp('Nhập câu trả lời và đáp án vào phiếu bên dưới để chấm và quy đổi band.', 'Enter your answers and the key below to score and convert to a band.')}</li><li>${trp('Sang mục "Chữa đề chi tiết" để phân loại lỗi.', 'Go to "Answer keys & explanations" to log your mistakes.')}</li></ol></div>` + sheetHTML(key, skill, false);
 }
 
+/* ---------- Part 7: translation writing, listening, YouTube ---------- */
+const IRR = {got:'get',gotten:'get',woke:'wake',woken:'wake',went:'go',gone:'go',had:'have',has:'have',ate:'eat',eaten:'eat',drank:'drink',drunk:'drink',forgot:'forget',forgotten:'forget',bought:'buy',caught:'catch',left:'leave',took:'take',taken:'take',made:'make',was:'be',were:'be',is:'be',are:'be',am:'be',been:'be',did:'do',does:'do',done:'do',said:'say',told:'tell',came:'come',gave:'give',given:'give',spent:'spend',slept:'sleep',brought:'bring',children:'child',teeth:'tooth',men:'man',women:'woman',felt:'feel',saw:'see',seen:'see',lit:'light',ran:'run',kept:'keep',met:'meet',paid:'pay',sold:'sell',grew:'grow',grown:'grow',chose:'choose',began:'begin',better:'good',best:'good',lots:'lot',mum:'mother',mom:'mother',kids:'child',kid:'child'};
+const stemW = w => { if (IRR[w]) return IRR[w]; if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y'; if (w.length > 5 && w.endsWith('ing')) return w.slice(0, -3).replace(/(.)\1$/, '$1'); if (w.length > 4 && w.endsWith('ied')) return w.slice(0, -3) + 'y'; if (w.length > 4 && w.endsWith('ed')) return w.slice(0, -2).replace(/(.)\1$/, '$1'); if (/(ches|shes|xes|sses|oes)$/.test(w)) return w.slice(0, -2); if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1); return w; };
+const normW = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[’‘]/g, "'")
+  .replace(/can't/g, 'can not').replace(/won't/g, 'will not').replace(/n't/g, ' not').replace(/'m\b/g, ' am').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have').replace(/'d\b/g, ' would').replace(/'s\b/g, '')
+  .replace(/cannot/g, 'can not').replace(/(\d)\s*(a\.?m\.?|p\.?m\.?)/g, '$1 $2').replace(/(\d)[.:](\d)/g, '$1_$2').replace(/[^a-z0-9_% -]+/g, ' ').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+const stems = s => normW(s).split(' ').filter(Boolean).map(stemW);
+function gradeTr(user, unit) {
+  const us = stems(user), set = new Set(us);
+  const found = unit.keys.map(g => g.some(syn => { const st = stems(syn); return st.length && st.every(w => set.has(w)); }));
+  const cov = unit.keys.length ? found.filter(Boolean).length / unit.keys.length : 1;
+  let sim = 0;
+  unit.en.forEach(ref => { const rs = stems(ref.replace(/^[AB]:\s*/, '')), rset = new Set(rs); const inter = us.filter(w => rset.has(w)).length; const p = us.length ? inter / us.length : 0, r = rs.length ? inter / rs.length : 0; sim = Math.max(sim, p + r ? 2 * p * r / (p + r) : 0); });
+  const score = Math.round((0.7 * cov + 0.3 * sim) * 100);
+  const verdict = cov >= 0.85 && sim >= 0.45 ? 'ok' : cov >= 0.6 ? 'near' : 'no';
+  return {found, cov, sim, score, verdict, used: set};
+}
+const VERD = {ok: ['Đúng', 'Correct'], near: ['Gần đúng', 'Nearly'], no: ['Chưa đúng', 'Not yet']};
+function saveWord(w, m, ctx) { const nb = store.get('nb:mywords', []); if (!nb.some(x => x[0].toLowerCase() === w.toLowerCase())) { nb.push([w, m, ctx]); store.set('nb:mywords', nb); toast(trp('Đã lưu vào Sổ từ của tôi', 'Saved to My words')); } else toast(trp('Từ này đã có trong sổ', 'Already in your notebook')); }
+function xwriteHTML(li, lid) {
+  const L = window.PXW[li], groups = [['sent', trp('Câu đơn', 'Sentences')], ['dlg', trp('Hội thoại', 'Dialogue')], ['para', trp('Đoạn văn', 'Paragraph')]];
+  const units = []; groups.forEach(([k]) => L[k].forEach((u, i) => units.push([k, i, u])));
+  const st = store.get('xw:' + lid, {});
+  inits.push(() => {
+    const box = $('#xwbox');
+    const check = uid => {
+      const [k, i, u] = units[uid], ta = box.querySelector(`[data-xw="${uid}"]`), v = ta.value.trim(); if (!v) return null;
+      const g = gradeTr(v, u);
+      const vocab = u.hints.map(([w, m]) => { const usedIt = stems(w).every(s => g.used.has(s)); return `<li class="${usedIt ? 'kn' : 'nw'}"><b>${esc(w)}</b> — ${esc(m || '')} <span class="vt">${usedIt ? trp('✓ bạn đã dùng', '✓ you used it') : trp('★ từ mới', '★ new word')}</span> <button class="say" data-say="${esc(w)}">▶</button> <button class="btn sm" data-sv="${esc(w)}|${esc(m || '')}|${esc(u.en[0])}">${trp('+ Lưu', '+ Save')}</button></li>`; }).join('');
+      const miss = u.keys.filter((_, j) => !g.found[j]).map(gr => `<span class="pill">${esc(gr[0])}</span>`).join(' ');
+      box.querySelector(`[data-xr="${uid}"]`).innerHTML = `<div class="vd ${g.verdict}"><b>${tr(VERD[g.verdict][0], VERD[g.verdict][1])}</b> · ${g.score}%</div>
+        ${miss ? `<p>${trp('Ý còn thiếu hoặc diễn đạt khác đáp án', 'Missing or different ideas')}: ${miss}</p>` : `<p class="ok">${trp('Đủ các ý chính.', 'All key ideas present.')}</p>`}
+        <p><b>${trp('Đáp án mẫu', 'Model answers')}:</b></p><ul class="refs">${u.en.map(e => `<li>${esc(e)} <button class="say" data-say="${esc(e.replace(/^[AB]:\s*/, ''))}">▶</button></li>`).join('')}</ul>
+        ${vocab ? `<p><b>${trp('Từ vựng', 'Vocabulary')}:</b></p><ul class="vlist">${vocab}</ul>` : ''}`;
+      st[uid] = v; store.set('xw:' + lid, st); return g;
+    };
+    box.addEventListener('click', e => {
+      const c = e.target.closest('[data-chk]'); if (c) { if (!check(+c.dataset.chk)) toast(trp('Hãy viết câu dịch trước.', 'Write your translation first.')); }
+      const a = e.target.closest('[data-ans2]'); if (a) { const u = units[+a.dataset.ans2][2]; box.querySelector(`[data-xr="${a.dataset.ans2}"]`).innerHTML = `<p><b>${trp('Đáp án mẫu', 'Model answers')}:</b></p><ul class="refs">${u.en.map(x => `<li>${esc(x)} <button class="say" data-say="${esc(x.replace(/^[AB]:\s*/, ''))}">▶</button></li>`).join('')}</ul>`; }
+      const s = e.target.closest('[data-sv]'); if (s) { const [w, m, ctx] = s.dataset.sv.split('|'); saveWord(w, m, ctx); }
+    });
+    $('#xhint').onchange = e => box.classList.toggle('showhint', e.target.checked);
+    $('#xall').onclick = () => { let n = 0, sc = 0, ok = 0; units.forEach((_, uid) => { const g = check(uid); if (g) { n++; sc += g.score; if (g.verdict !== 'no') ok++; } }); $('#xsum').textContent = n ? `${n}/${units.length} ${trp('câu', 'items')} · ${trp('trung bình', 'average')} ${Math.round(sc / n)}% · ${ok} ${trp('câu đạt', 'passed')}` : ''; };
+    units.forEach((_, uid) => { if (st[uid]) check(uid); });
+  });
+  let uid = 0;
+  return `<div class="blk note">${trp('Dịch từng câu sang tiếng Anh. Hệ thống so sánh các ý chính với đáp án mẫu và chấp nhận từ đồng nghĩa, gần nghĩa và cách diễn đạt khác. Đây là chấm tự động theo ý, không phải chấm ngữ pháp chi tiết: hãy luôn đọc đáp án mẫu để tự sửa.', 'Translate each item into English. Your answer is compared with the key ideas of the model answers; synonyms, near-synonyms and other phrasings count. This is idea-based auto-checking, not a full grammar check, so always read the model answers.')}</div>
+  <div class="row" style="justify-content:space-between;margin:10px 0"><label class="row" style="gap:8px"><input type="checkbox" id="xhint" style="width:20px;height:20px"> ${trp('Hiện gợi ý từ vựng', 'Show vocabulary hints')}</label><div class="row"><button class="btn pri" id="xall">${trp('Kiểm tra tất cả', 'Check all')}</button><span class="score" id="xsum"></span></div></div>
+  <div id="xwbox">${groups.map(([k, name]) => `<div class="blk"><h2>${name}</h2>${k === 'para' ? `<div class="ex">${L.para.map(u => esc(u.vi)).join(' ')}</div>` : ''}${L[k].map(u => { const id = uid++; return `<div class="xwu"><p class="vi">${esc(u.vi)}</p><div class="hints">${u.hints.map(([w, m]) => `<span class="pill"><b>${esc(w)}</b> ${esc(m || '')}</span>`).join(' ')}</div><textarea class="inp" rows="2" data-xw="${id}" placeholder="${trp('Viết câu tiếng Anh của bạn…', 'Write your English sentence…')}" spellcheck="true">${esc(st[id] || '')}</textarea><div class="row"><button class="btn sm pri" data-chk="${id}">${trp('Kiểm tra', 'Check')}</button><button class="btn sm" data-ans2="${id}">${trp('Xem đáp án', 'Show answer')}</button></div><div class="xr" data-xr="${id}"></div></div>`; }).join('')}</div>`).join('')}</div>
+  <div class="blk"><h2>${tr('Sổ từ của tôi', 'My words')}</h2><p class="why">${trp('Các từ bạn bấm "+ Lưu" ở mọi bài sẽ nằm ở đây.', 'Words you save from any lesson appear here.')}</p>${notebookHTML('mywords')}</div>`;
+}
+function playX(name, li, text) {
+  const off = (window.XAUD[name] || [])[li]; stopAll();
+  if (!off) { say(text); return; }
+  const a = new Audio('xaudio/' + name + '.mp3'); recAudio = a;
+  a.addEventListener('loadedmetadata', () => { a.currentTime = off[0]; a.play().catch(() => say(text)); }, {once: true});
+  a.addEventListener('timeupdate', () => { if (a.currentTime >= off[1] + .1) a.pause(); });
+  a.addEventListener('error', () => say(text), {once: true}); a.load();
+}
+function xlistenHTML(li) {
+  const L = window.PXL[li], n = li + 1;
+  const sec = (key, obj, title) => {
+    const name = `x${n}${key}`;
+    return `<div class="blk"><h2>${title}</h2><div class="aud"><audio controls preload="none" src="xaudio/${name}.mp3" class="xa"></audio><div class="why" hidden>${trp('Không tải được audio.', 'Audio not found.')} <button class="btn sm" data-xtts="${key}">▶ ${trp('Đọc bằng giọng trình duyệt', 'Read with browser voice')}</button></div></div>
+    ${quizHTML(obj.q, trp('Câu hỏi hiểu', 'Comprehension questions'))}
+    <details class="tscript"><summary>Transcript</summary>${obj.lines.map((l, i) => `<p><button class="say" data-xl="${name},${i}">▶</button> <b>${l[0] === 'N' ? '' : l[0] + ':'}</b> ${esc(l[1])}</p>`).join('')}</details></div>`;
+  };
+  const all = [...L.conv.lines.map((l, i) => ['c', i, l]), ...L.pass.lines.map((l, i) => ['p', i, l])];
+  const gapLines = L.gaps.map(g => { const hit = all.find(([, , l]) => l[1].toLowerCase().includes(g.toLowerCase())); return hit ? [g, hit] : null; }).filter(Boolean);
+  inits.push(() => {
+    document.querySelectorAll('[data-xl]').forEach(b => b.onclick = () => { const [nm, i] = b.dataset.xl.split(','); const k = nm.endsWith('c') ? 'conv' : 'pass'; playX(nm, +i, L[k].lines[+i][1]); });
+    document.querySelectorAll('audio.xa').forEach(a => a.addEventListener('error', () => { const s = a.nextElementSibling; if (s) s.hidden = false; }));
+    document.querySelectorAll('[data-xtts]').forEach(b => b.onclick = () => { const lines = (b.dataset.xtts === 'c' ? L.conv : L.pass).lines.map(l => l[1]); let i = 0; stopAll(); const nx = () => { if (i < lines.length) speakTTS(lines[i++], .95, nx, () => toast(trp('Thiết bị chưa có giọng đọc tiếng Anh.', 'No English voice available.'))); }; nx(); });
+    $('#gchk').onclick = () => { let ok = 0; document.querySelectorAll('[data-gap]').forEach(inp => { const g = normA(inp.value) === normA(inp.dataset.gap); inp.classList.toggle('r', g); inp.classList.toggle('w', !g); if (g) ok++; }); $('#gsc').textContent = `${ok}/${gapLines.length}`; };
+    $('#gshow').onclick = () => document.querySelectorAll('[data-gap]').forEach(inp => { if (!inp.value) inp.placeholder = inp.dataset.gap; });
+  });
+  const gapHTML = gapLines.map(([g, [k, i, l]]) => { const re = new RegExp(g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), parts = l[1].split(re); return `<p class="gl"><button class="say" data-xl="x${n}${k},${i}">▶</button> ${esc(parts[0])}<input class="ain" data-gap="${esc(g)}" autocomplete="off" spellcheck="false" aria-label="gap">${esc(parts.slice(1).join(g))}</p>`; }).join('');
+  return `<div class="blk note">${trp('Audio là giọng tổng hợp (mỗi người nói một giọng). Nghe hội thoại trước khi đọc transcript.', 'The audio uses synthetic voices (one per speaker). Listen before reading the transcript.')}</div>`
+    + sec('c', L.conv, trp('Hội thoại', 'Conversation')) + sec('p', L.pass, trp('Đoạn văn', 'Passage'))
+    + `<div class="blk"><h2>${tr('Nghe và điền từ', 'Listen and fill the gaps')}</h2>${gapHTML}<div class="row"><button class="btn pri" id="gchk">${trp('Kiểm tra', 'Check')}</button><button class="btn" id="gshow">${trp('Gợi ý', 'Hint')}</button><span class="score" id="gsc"></span></div></div>`;
+}
+function xytHTML(li, lid) {
+  const v = window.PXY[li];
+  const canEmbed = /^https?:$/.test(location.protocol) && !/claude|anthropic/i.test(location.hostname);
+  const watch = v.id ? `https://www.youtube.com/watch?v=${v.id}` : `https://www.youtube.com/playlist?list=${v.list}`;
+  const emb = v.id ? `https://www.youtube-nocookie.com/embed/${v.id}` : `https://www.youtube-nocookie.com/embed/videoseries?list=${v.list}`;
+  inits.push(() => { const n = $('#ytn'); n.value = store.get('yt:' + lid, ''); n.oninput = () => store.set('yt:' + lid, n.value); });
+  return `<div class="blk"><div class="row"><span class="pill">${esc(v.lv)}</span><span class="pill">${esc(v.src)}</span></div><p>${esc(v.desc)}</p>
+   ${canEmbed ? `<div class="yt"><iframe src="${emb}" title="${esc(v.title)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>` : `<div class="ytcard"><div><b>${esc(v.title)}</b><p class="why">${trp('Video không nhúng được trong trang xem trước này; bấm để mở trên YouTube. Trên bản GitHub Pages, video phát ngay trong trang.', 'Videos cannot be embedded in this preview; open it on YouTube. On the GitHub Pages version the video plays in the page.')}</p></div></div>`}
+   <div class="row" style="margin-top:10px"><a class="btn pri" href="${watch}">${trp('Mở trên YouTube ↗', 'Open on YouTube ↗')}</a><a class="btn" href="${v.site}">${trp('Transcript & bài tập (trang nguồn) ↗', 'Transcript & exercises (source) ↗')}</a></div></div>
+  <div class="blk"><h2>${tr('Cách luyện với video', 'How to practise with the video')}</h2><ol><li>${trp('Xem lần 1 không phụ đề, ghi 3 ý chính vào ô bên dưới.', 'Watch once without subtitles and note 3 main ideas below.')}</li><li>${trp('Xem lần 2 với phụ đề tiếng Anh (bật CC), ghi từ mới vào sổ.', 'Watch again with English subtitles (CC on); add new words to the notebook.')}</li><li>${trp('Chọn 1 đoạn 30 giây: nghe – dừng – nói đuổi 3 lần.', 'Pick 30 seconds: listen, pause and shadow it 3 times.')}</li><li>${trp('Tóm tắt video bằng 3–4 câu tiếng Anh và tự ghi âm.', 'Summarise the video in 3–4 English sentences and record yourself.')}</li></ol>
+   <label for="ytn"><b>${trp('Ghi chú của bạn', 'Your notes')}</b></label><textarea class="inp" id="ytn" rows="5" placeholder="${trp('3 ý chính + tóm tắt…', '3 main ideas + summary…')}"></textarea></div>` + notebookHTML(lid);
+}
+
+
+/* ---------- Part 6: CEFR vocabulary cards ---------- */
+const POSC = {'Danh từ': ['n', '#2340d8'], 'Động từ': ['v', '#d9411f'], 'Tính từ': ['adj', '#08807f'], 'Trạng từ': ['adv', '#a86a0c'], 'Giới từ': ['prep', '#6b3fc9'], 'Đại từ': ['pron', '#a8295f'], 'Liên từ': ['conj', '#5a6075'], 'Từ hạn định': ['det', '#5a6075'], 'Số từ': ['num', '#5a6075'], 'Mạo từ': ['art', '#5a6075'], 'Động từ khuyết thiếu': ['modal', '#d9411f']};
+const CVW = {};
+function loadLevel(lv, cb) {
+  if (window.CV && window.CV[lv]) { cb(); return; }
+  const sc = document.createElement('script'); sc.src = 'v-' + lv + '.js'; sc.onload = cb;
+  sc.onerror = () => { $('#main').innerHTML = `<div class="inner"><p>${trp('Không tải được dữ liệu từ vựng.', 'Could not load the vocabulary data.')}</p></div>`; };
+  document.head.appendChild(sc);
+}
+function indexLevel(lv) { (window.CV[lv] || []).forEach(r => { CVW[r[0].toLowerCase()] = [lv, r[8], r[9]]; }); }
+function playWordPack(text) {
+  const e = CVW[String(text).toLowerCase().trim()]; if (!e) return false;
+  stopAll(); const a = new Audio('cvaudio/' + e[0] + '.mp3'); recAudio = a;
+  a.addEventListener('loadedmetadata', () => { a.currentTime = e[1]; a.play().catch(() => {}); }, {once: true});
+  a.addEventListener('timeupdate', () => { if (a.currentTime >= e[2] + .08) a.pause(); });
+  a.load(); return true;
+}
+function cvocabHTML(it) {
+  const rows = window.CV[it.m.lv].slice(it.li * 30, it.li * 30 + 30);
+  inits.push(() => document.querySelectorAll('[data-svw]').forEach(b => b.onclick = () => { const r = rows[+b.dataset.svw]; saveWord(r[0], r[1], r[4]); }));
+  const card = (r, i) => { const pc = POSC[r[2]] || ['', '#5a6075']; return `<article class="vc">
+    <div class="vimg ${r[7] ? '' : 'tile'}" style="--tc:${pc[1]}">${r[7] ? `<span class="emo" role="img" aria-label="${esc(r[0])}">${r[7]}</span>` : `<span class="lt">${esc(r[0].slice(0, 2))}</span><small>${esc(pc[0] || r[2])}</small>`}</div>
+    <div class="vbody"><div class="vw"><b>${esc(r[0])}</b><button class="say" data-say="${esc(r[0])}" aria-label="Nghe từ">▶</button><button class="say" data-say="${esc(r[0])}" data-rate="0.6" aria-label="Nghe chậm">${trp('chậm', 'slow')}</button></div>
+    <div class="vph">/${esc(r[6])}/ · <span class="pos" style="color:${pc[1]}">${esc(r[2])}</span></div>
+    <div class="vm">${esc(r[1])}</div>
+    ${r[4] ? `<p class="vex">${esc(r[4])} <button class="say" data-say="${esc(r[4])}" aria-label="Nghe câu ví dụ">▶</button></p>` : ''}
+    <details><summary>${trp('Cách dùng', 'Usage')}</summary><p>${esc(r[3])}</p>${r[5] ? `<p class="vex">${esc(r[5])} <button class="say" data-say="${esc(r[5])}">▶</button></p>` : ''}</details>
+    <button class="btn sm" data-svw="${i}">${trp('+ Lưu vào sổ', '+ Save')}</button></div></article>`; };
+  return `<div class="blk"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tr('Thẻ từ', 'Word cards')} (${rows.length})</h2><button class="btn sm" data-say="${esc(rows.map(r => r[0]).join('. '))}" data-rate="0.8">▶ ${trp('Nghe cả bài', 'Play all')}</button></div>
+   <p class="why">${trp('▶ nghe từ · “chậm” nghe chậm · ▶ cạnh câu để nghe câu ví dụ. Hình emoji chỉ có ở từ có biểu tượng rõ nghĩa; từ trừu tượng dùng thẻ màu theo từ loại.', '▶ word · “slow” slower · ▶ next to a sentence plays the example. Emoji pictures appear only where a clear icon exists; abstract words use a colour tile by part of speech.')}</p>
+   <div class="vcards">${rows.map(card).join('')}</div></div>`
+   + wordsHTML(rows.map(r => [r[0], `${(POSC[r[2]] || [r[2]])[0]} · /${r[6]}/`, r[1], r[4]]), null, {noTable: true});
+}
+
 /* ---------- lesson ---------- */
 function showLesson(it) {
   activeTimers.forEach(t => t.pause()); activeTimers = []; inits = []; ANS = {}; try { stopRead(); } catch (e) {}
@@ -769,6 +898,13 @@ function showLesson(it) {
     });
     body = `<div class="blk"><h2>Chọn đề</h2><select class="inp" id="wsel">${prompts.map((p, i) => `<option value="${i}">${esc(p.t.slice(0, 90))}${p.t.length > 90 ? '…' : ''}</option>`).join('')}</select><div class="cue" style="margin-top:10px" id="wpr"></div><div class="fig" id="wfig" style="min-height:300px;margin-top:12px"><svg id="chart"></svg></div><p class="why">Số liệu biểu đồ là minh họa. Task 1: 20 phút, ≥150 từ · Task 2: 40 phút, ≥250 từ.</p></div>` + writePad(it.id, '', 40, 250);
   }
+  else if (kind === 'cvocab') {
+    if (!(window.CV && window.CV[it.m.lv])) { $('#main').innerHTML = `<div class="inner"><h1 class="h1s">${itTitle(it)}</h1><p class="lead">${trp('Đang tải từ vựng…', 'Loading vocabulary…')}</p></div>`; loadLevel(it.m.lv, () => { if (curItem === it) { showLesson(it); biling($('#main')); } }); return; }
+    indexLevel(it.m.lv); body = cvocabHTML(it);
+  }
+  else if (kind === 'xwrite') body = xwriteHTML(it.li, it.id);
+  else if (kind === 'xlisten') body = xlistenHTML(it.li);
+  else if (kind === 'xyt') body = xytHTML(it.li, it.id);
   else if (kind === 'tdict') { const [k, pi] = it.m.ref[it.li]; body = tdictHTML(k, pi); }
   else if (/^mix/.test(kind)) {
     const r = it.m.ref[it.li], sk = /L$/.test(kind) ? 'L' : 'R';

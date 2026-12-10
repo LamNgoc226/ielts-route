@@ -245,7 +245,7 @@ body{font-size:17px;line-height:1.65}
 .top{gap:14px;height:64px}
 .brand{font-size:21px}
 .ptabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
-.ptab{white-space:nowrap;padding:8px 14px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px}
+.ptab{flex:none;white-space:nowrap;padding:8px 14px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px}
 .ptab:hover{background:var(--card)}
 .ptab.on{background:color-mix(in srgb,var(--pc) 14%,var(--bg));color:var(--pc)}
 #q{width:220px;flex:none}
@@ -342,6 +342,40 @@ blockquote.cite{margin:8px 0 0;border-left:4px solid var(--sun);padding:6px 10px
 @media (max-width:900px){.top{flex-wrap:wrap;height:auto;padding-block:8px}.ptabs{order:5;flex:1 0 100%}.rail{top:0;height:100dvh}.hero2,.rgrid{grid-template-columns:minmax(0,1fr)}.passage{position:static;max-height:none}.mcard{grid-template-columns:40px minmax(0,1fr)}.mact{grid-column:1/-1;grid-template-columns:1fr 1fr}.phead{grid-template-columns:minmax(0,1fr) 110px}.app.wide .menu{display:none}}
 @media (max-width:600px){#q{flex:1;width:auto}.mlist a{grid-template-columns:2.2em minmax(0,1fr) 26px}.mlist .tag{display:none}.kpis{gap:16px}}
 </style>
+<style>
+/* Part 6–7 */
+.p6{--pc:light-dark(#6b3fc9,#a990ff)}.p7{--pc:light-dark(#1d6fb8,#6fb4f0)}
+.xwu{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;display:grid;gap:8px}
+.xwu .vi{font-weight:600;margin:0;font-size:17px}
+.xwu textarea.inp{min-height:64px}
+.hints{display:none}#xwbox.showhint .hints{display:flex;flex-wrap:wrap;gap:4px}
+.vd{font-size:18px}.vd.ok{color:var(--ok)}.vd.near{color:light-dark(#9a5d00,#f0b54a)}.vd.no{color:var(--bad)}
+.xr p{margin:6px 0}.refs,.vlist{margin:4px 0;padding-left:20px}
+.vlist li{margin:4px 0}.vlist .vt{font-size:13px;font-weight:700}.vlist li.kn .vt{color:var(--ok)}.vlist li.nw .vt{color:var(--acc)}
+.yt{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin-top:10px}
+.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytcard{border:2px dashed var(--line);border-radius:14px;padding:16px;margin-top:10px}
+.gl{line-height:2.4;margin:4px 0}
+.ain.r{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--bg))}.ain.w{border-color:var(--bad)}
+</style>
+<style>
+/* CEFR word cards */
+.vcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-top:12px}
+.vc{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--bg)}
+.vimg{width:84px;height:84px;border-radius:16px;display:grid;place-items:center;background:var(--card)}
+.vimg .emo{font-size:52px;line-height:1}
+.vimg.tile{background:color-mix(in srgb,var(--tc) 16%,var(--bg));border:2px solid color-mix(in srgb,var(--tc) 45%,transparent);align-content:center;gap:0}
+.vimg .lt{font-size:30px;font-weight:800;color:var(--tc);line-height:1}
+.vimg small{font-size:12px;font-weight:700;color:var(--tc)}
+.vbody{display:grid;gap:4px;align-content:start}
+.vw{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.vw b{font-size:21px;margin-right:4px}
+.vph{font-size:14px;color:var(--mut)}
+.vm{font-weight:600}
+.vex{margin:2px 0;font-style:italic;font-size:15px}
+.vc details{font-size:14px}.vc details p{margin:4px 0}
+.vc .btn.sm{justify-self:start;min-height:32px}
+</style>
 <script src="curriculum.js"></script>
 <script src="c-vocab-grammar.js"></script>
 <script src="c-listening.js"></script>
@@ -359,6 +393,11 @@ blockquote.cite{margin:8px 0 0;border-left:4px solid var(--sun);padding:6px 10px
 <script src="c-laudio-index.js"></script>
 <script src="c-mg-en.js"></script>
 <script src="c-curr2.js"></script>
+<script src="c-cv-index.js"></script>
+<script src="c-px-write.js"></script>
+<script src="c-px-listen.js"></script>
+<script src="c-xaudio-index.js"></script>
+<script src="c-px-curr.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
